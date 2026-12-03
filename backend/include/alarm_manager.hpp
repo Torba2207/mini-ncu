@@ -1,6 +1,5 @@
 #pragma once
 #include "event.hpp"
-#include "protocol.hpp"
 #include <chrono>
 #include <cstdint>
 #include <deque>
@@ -11,12 +10,6 @@
 #include <utility>
 #include <vector>
 namespace ncu{
-    // Decoded telemetry of a card together with the names of its ports, in the same order.
-    struct CardReading{
-        CardTelemetry telemetry;
-        std::vector<std::string> portNames;
-    };
-
     struct AlarmRecord{
         Alarm alarm;
         std::optional<std::chrono::system_clock::time_point> clearedAt; // empty while the alarm is active

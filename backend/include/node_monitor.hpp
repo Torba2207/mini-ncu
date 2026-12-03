@@ -1,11 +1,14 @@
 #pragma once
 #include "alarm_manager.hpp"
 #include "blocking_queue.hpp"
+#include "card_snapshot.hpp"
 #include "event.hpp"
 #include "node.hpp"
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -21,7 +24,13 @@ namespace ncu{
         public:
             NodeMonitor(Node& node, BlockingQueue<Event>& events) : node_(node), events_(events){}
 
-            // Reads the cards right now. Call it after changing the shelf.
+            // Cards are changed under the monitor's mutex, so their events are always published in the order
+            // of the changes and before any telemetry that shows the result.
+            std::expected<CardSnapshot, ShelfActionResult> insertCard(std::size_t slot, std::unique_ptr<Card> card);
+            // Returns nullptr if there is no card in the slot.
+            std::unique_ptr<Card> removeCard(std::size_t slot);
+
+            // Reads the cards right now. Call it after changing the ports.
             void refresh();
             // The same, and also publishes a TelemetryTick.
             void tick();

@@ -94,7 +94,15 @@ curl -i -X POST $API/slots/5/card -d '{"type":"transponder"}'
 
 # Remove a card. 204, 404: empty slot
 curl -i -X DELETE $API/slots/5
+
+# Number of connected event streams
+curl $API/stats
+
+# Live events (Server-Sent Events), runs until Ctrl+C. 503: more than 32 streams
+curl -N $API/events
 ```
+
+Event types: `alarm-raised`, `alarm-cleared`, `telemetry`, `card-inserted`, `card-removed`. A `: ping` comment is sent every 15 seconds. A client that reads too slowly is disconnected: it should reconnect and read `/shelf` and `/alarms` again.
 
 The alarm list contains all active alarms and the last 200 cleared ones.
 

@@ -122,22 +122,20 @@ namespace ncu{
         std::unique_ptr<Card> card = createCard(*type, *slot);
         if(!card) return makeError(400, "bad_request", std::format("unknown card type '{}'", *type));
 
-        // The slot and the card are already checked, so insert() can fail only if the slot is occupied.
-        const json cardJson = node_.withShelf([&](Shelf& shelf) -> json {
-            if(shelf.insert(*slot, std::move(card)) != ShelfActionResult::Ok) return nullptr;
-            return toJson(*shelf.getCardBySlot(*slot));
-        });
-        if(cardJson.is_null()) return makeError(409, "conflict", std::format("slot {} is occupied", *slot));
-        monitor_.refresh();
-        return {.status = 201, .body = dump(cardJson), .location = std::format("/api/v1/cards/{}", *slot)};
+        // The slot and the card are already checked, so insertCard() can fail only if the slot is occupied.
+        const auto inserted = monitor_.insertCard(*slot, std::move(card));
+        if(!inserted) return makeError(409, "conflict", std::format("slot {} is occupied", *slot));
+        return {.status = 201, .body = dump(toJson(*inserted)), .location = std::format("/api/v1/cards/{}", *slot)};
     }
 
     ApiResponse Api::removeCard(std::string_view slotText){
         const std::optional<std::size_t> slot = parseSlot(slotText);
         if(!slot) return badSlot(slotText);
-        const std::unique_ptr<Card> card = node_.withShelf([&](Shelf& shelf){ return shelf.remove(*slot); });
-        if(!card) return emptySlot(*slot);
-        monitor_.refresh();
+        if(!monitor_.removeCard(*slot)) return emptySlot(*slot);
         return {.status = 204};
+    }
+
+    ApiResponse Api::getStats() const{
+        return {.body = dump(json{{"subscribers", broadcaster_.getSubscriberCount()}})};
     }
 }
