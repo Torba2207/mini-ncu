@@ -51,5 +51,12 @@ namespace ncu{
         std::size_t portsTotal;
     };
 
-    using Event = std::variant<AlarmRaised, AlarmCleared, TelemetryTick>;
+    // A card sent a frame that the NCU could not use.
+    struct FrameRejected{
+        std::size_t slot;
+        std::string reason;
+        std::chrono::system_clock::time_point time;
+    };
+
+    using Event = std::variant<AlarmRaised, AlarmCleared, TelemetryTick, FrameRejected>;
 }

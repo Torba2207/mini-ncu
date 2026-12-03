@@ -5,7 +5,6 @@ namespace ncu{
     namespace {
         constexpr double kLosClearDbm = -28.0; // hysteresis: LOS stays active up to this level
         constexpr double kLowRxThresholdDbm = -20.0;
-        constexpr double kHighTempThreshold = 70.0;
 
         Severity severityOf(AlarmType type){
             switch(type){
@@ -17,22 +16,20 @@ namespace ncu{
         }
     }
 
-    std::vector<Event> AlarmManager::check(const Shelf& shelf, std::chrono::system_clock::time_point now){
+    std::vector<Event> AlarmManager::check(std::span<const CardReading> readings, std::chrono::system_clock::time_point now){
         std::set<Key> present;
-        for(std::size_t slot=1; slot<=Shelf::kSlots; slot++){
-            const Card* card = shelf.getCardBySlot(slot);
-            if(!card) continue;
-            if(card->getTemperature() > kHighTempThreshold){
-                present.emplace(AlarmType::HighTemp, "slot-" + std::to_string(slot));
+        for(const auto& [telemetry, portNames] : readings){
+            if(telemetry.overheated){
+                present.emplace(AlarmType::HighTemp, "slot-" + std::to_string(telemetry.slot));
             }
-            for(const Port& port : card->getPorts()){
-                if(port.adminState != AdminState::Up) continue;
-                const Key los{AlarmType::Los, port.name};
-                const bool hasLos = active_.contains(los)
-                    ? port.rxPowerDbm <= kLosClearDbm
-                    : port.rxPowerDbm < kLosThresholdDbm;
-                if(hasLos) present.insert(los);
-                if(port.rxPowerDbm < kLowRxThresholdDbm) present.emplace(AlarmType::LowRx, port.name);
+            for(std::size_t i=0; i<telemetry.ports.size(); i++){
+                const PortTelemetry& port = telemetry.ports[i];
+                const std::string& name = portNames[i];
+                if(!port.adminUp) continue;
+                const Key los{AlarmType::Los, name};
+                const bool staysActive = active_.contains(los) && port.rxPowerDbm <= kLosClearDbm;
+                if(port.los || staysActive) present.insert(los);
+                if(port.rxPowerDbm < kLowRxThresholdDbm) present.emplace(AlarmType::LowRx, name);
             }
         }
 

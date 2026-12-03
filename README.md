@@ -4,7 +4,7 @@ A simulator of the network control unit (NCU) of an optical network node. Tasks 
 
 ## Building the backend
 
-Requirements: CMake ≥ 3.20, a C++20 compiler (GCC 13+ or Clang 17+, `<format>` is required), and Ninja (optional).
+Requirements: CMake ≥ 3.20, a C++23 compiler (GCC 13+ or Clang 19+, `<expected>` and `<format>` are required), and Ninja (optional).
 
 Run all commands from the repository root. Sources live in `backend/`, build output goes to `build/` (ignored by git).
 
@@ -35,6 +35,14 @@ cmake --build build
 ```
 
 The simulator prints telemetry ticks and alarms until you press Ctrl+C.
+
+### 4. Test
+
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+The first configure downloads GoogleTest, so it needs internet access. Use `-DNCU_BUILD_TESTS=OFF` to skip the tests.
 
 ### Useful commands
 
