@@ -7,6 +7,9 @@
 #include <vector>
 #include "port.hpp"
 namespace ncu{
+    // A hotter card is considered overheated.
+    inline constexpr double kHighTempThreshold = 70.0;
+
     class Card{
     private:
         std::size_t slotId_;

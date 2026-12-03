@@ -10,6 +10,7 @@
 #include <stop_token>
 #include <string>
 #include <thread>
+#include <vector>
 namespace ncu{
     struct SimulatorConfig{
         std::chrono::milliseconds period{500};
@@ -34,9 +35,19 @@ namespace ncu{
                 double rxBeforeDbm;
             };
 
+            // A frame on its way from a card to the NCU.
+            struct BusMessage{
+                std::size_t slot;
+                std::vector<std::uint8_t> frame;
+                std::vector<std::string> portNames; // from the shelf inventory, not from the card
+            };
+
             void run(std::stop_token stopToken);
             void tick();
             void updateShelf(Shelf& shelf);
+            static std::vector<BusMessage> collectFrames(const Shelf& shelf);
+            // Decodes the frames into readings_ and returns the rejected ones as events.
+            std::vector<Event> receive(std::vector<BusMessage> messages, std::chrono::system_clock::time_point now);
             void repairFibers(Shelf& shelf);
             bool chance(double probability);
 
@@ -45,6 +56,7 @@ namespace ncu{
             std::chrono::milliseconds period_;
             std::mt19937 random_;
             AlarmManager alarms_;
+            std::vector<CardReading> readings_; // last good reading of each present card
             std::map<std::string, FiberCut> fiberCuts_; // by port name
             std::uint64_t tickNumber_ = 0;
             // Must be last: it starts after the other members are ready and is joined before they are destroyed.

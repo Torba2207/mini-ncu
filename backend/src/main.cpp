@@ -72,6 +72,9 @@ namespace {
             },
             [](const ncu::TelemetryTick& tick){
                 return std::format("{} tick {}: {}/{} ports up", formatTime(tick.time), tick.number, tick.portsUp, tick.portsTotal);
+            },
+            [](const ncu::FrameRejected& rejected){
+                return std::format("{} frame from slot {} rejected: {}", formatTime(rejected.time), rejected.slot, rejected.reason);
             }
         }, event);
         std::cout<<line<<"\n"<<std::flush;
