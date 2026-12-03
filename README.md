@@ -17,7 +17,7 @@ cmake -S backend -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DNCU_SANITIZE=ON
 - `-S` — directory containing `CMakeLists.txt`; `-B` — build directory.
 - `-G Ninja` — generator; without it CMake uses Makefiles.
 - `-DCMAKE_BUILD_TYPE=Debug` — build type: `Debug`, `Release`, `RelWithDebInfo`.
-- `-DNCU_SANITIZE=ON` — enable AddressSanitizer and UBSan.
+- `-DNCU_SANITIZE=ON` — enable AddressSanitizer and UBSan (only affects `Debug` builds).
 
 You only need to reconfigure when changing options. Edits to `CMakeLists.txt` are usually picked up automatically on the next build.
 
