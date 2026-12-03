@@ -15,6 +15,9 @@ namespace ncu{
             double getGainDb() const{return gainDb_;}
 
             std::string_view getType() const override{return "amplifier";}
+            std::map<std::string, double> getParameters() const override{
+                return {{"gainDb", gainDb_}};
+            }
             std::string getDescription() const override{
                 return "Amplifier card in slot " 
                 + std::to_string(getSlotId())

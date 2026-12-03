@@ -1,4 +1,5 @@
 #include "alarm_manager.hpp"
+#include <algorithm>
 #include <set>
 
 namespace ncu{
@@ -40,7 +41,9 @@ namespace ncu{
                 ++it;
                 continue;
             }
-            events.push_back(AlarmCleared{std::move(it->second), now});
+            cleared_.push_back(AlarmCleared{std::move(it->second), now});
+            events.push_back(cleared_.back());
+            if(cleared_.size() > kMaxCleared) cleared_.pop_front();
             it = active_.erase(it);
         }
         for(const Key& key : present){
@@ -51,5 +54,14 @@ namespace ncu{
             events.push_back(AlarmRaised{alarm});
         }
         return events;
+    }
+
+    std::vector<AlarmRecord> AlarmManager::getAlarms() const{
+        std::vector<AlarmRecord> records;
+        records.reserve(active_.size() + cleared_.size());
+        for(const auto& [alarm, clearedAt] : cleared_) records.push_back({alarm, clearedAt});
+        for(const auto& [key, alarm] : active_) records.push_back({alarm, std::nullopt});
+        std::ranges::sort(records, {}, [](const AlarmRecord& record){ return record.alarm.id; });
+        return records;
     }
 }

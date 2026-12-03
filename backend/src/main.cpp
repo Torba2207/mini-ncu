@@ -1,19 +1,25 @@
 #include "amplifier.hpp"
+#include "api.hpp"
 #include "blocking_queue.hpp"
 #include "event.hpp"
+#include "http_server.hpp"
 #include "node.hpp"
+#include "node_monitor.hpp"
 #include "simulator.hpp"
 #include "transponder.hpp"
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <format>
 #include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 
@@ -28,6 +34,17 @@ namespace {
     }
 
     constexpr std::uint64_t kInventoryEveryTicks = 10;
+    // The API has no authentication, so it is available only from this machine.
+    constexpr const char* kHost = "127.0.0.1";
+    constexpr int kDefaultPort = 8080;
+
+    std::optional<int> parsePort(std::string_view text){
+        int port = 0;
+        const char* end = text.data() + text.size();
+        const auto [parsedEnd, error] = std::from_chars(text.data(), end, port);
+        if(error != std::errc{} || parsedEnd != end || port < 1 || port > 65535) return std::nullopt;
+        return port;
+    }
 
     template<typename... Handlers>
     struct Overloaded : Handlers... {
@@ -81,7 +98,12 @@ namespace {
     }
 }
 
-int main (){
+int main (int argc, char* argv[]){
+    const std::optional<int> port = argc > 1 ? parsePort(argv[1]) : kDefaultPort;
+    if(!port || argc > 2){
+        std::cerr<<"Usage: mini-ncu [port]\n";
+        return 1;
+    }
     std::signal(SIGINT, handleSigint);
 
     ncu::Node node;
@@ -91,7 +113,18 @@ int main (){
     printInventory(node);
 
     ncu::BlockingQueue<ncu::Event> events;
-    ncu::Simulator simulator(node, events);
+    ncu::NodeMonitor monitor(node, events);
+    ncu::Api api(node, monitor);
+    std::optional<ncu::HttpServer> server;
+    try{
+        server.emplace(api, kHost, *port);
+    }
+    catch(const std::exception& error){
+        std::cerr<<"HTTP server error: "<<error.what()<<"\n";
+        return 1;
+    }
+    std::cout<<"REST API: http://"<<kHost<<":"<<*port<<"/api/v1/shelf\n"<<std::flush;
+    ncu::Simulator simulator(node, monitor);
 
     // Every tick produces an event, so the flag is checked at least once per tick.
     while(!stopRequested.load()){
@@ -102,6 +135,7 @@ int main (){
         if(tick && tick->number % kInventoryEveryTicks == 0) printInventory(node);
     }
 
+    server.reset();
     simulator.stop();
     events.close();
     while(const std::optional<ncu::Event> event = events.pop()) printEvent(*event);
