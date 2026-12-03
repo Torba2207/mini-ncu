@@ -1,10 +1,13 @@
 #pragma once
+#include "card_snapshot.hpp"
+#include "protocol.hpp"
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
 #include <variant>
+#include <vector>
 namespace ncu{
     enum class Severity { Minor, Major, Critical };
     enum class AlarmType { Los, LowRx, HighTemp };
@@ -44,11 +47,28 @@ namespace ncu{
         std::chrono::system_clock::time_point clearedAt;
     };
 
+    // Decoded telemetry of a card together with the names of its ports, in the same order.
+    struct CardReading{
+        CardTelemetry telemetry;
+        std::vector<std::string> portNames;
+    };
+
     struct TelemetryTick{
         std::uint64_t number;
         std::chrono::system_clock::time_point time;
         std::size_t portsUp;
         std::size_t portsTotal;
+        std::vector<CardReading> cards;
+    };
+
+    struct CardInserted{
+        CardSnapshot card;
+        std::chrono::system_clock::time_point time;
+    };
+
+    struct CardRemoved{
+        std::size_t slot;
+        std::chrono::system_clock::time_point time;
     };
 
     // A card sent a frame that the NCU could not use.
@@ -58,5 +78,5 @@ namespace ncu{
         std::chrono::system_clock::time_point time;
     };
 
-    using Event = std::variant<AlarmRaised, AlarmCleared, TelemetryTick, FrameRejected>;
+    using Event = std::variant<AlarmRaised, AlarmCleared, TelemetryTick, CardInserted, CardRemoved, FrameRejected>;
 }

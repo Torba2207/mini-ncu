@@ -1,5 +1,6 @@
 #include "api.hpp"
 #include "blocking_queue.hpp"
+#include "broadcaster.hpp"
 #include "event.hpp"
 #include "node.hpp"
 #include "node_monitor.hpp"
@@ -31,7 +32,8 @@ namespace {
             ncu::Node node;
             ncu::BlockingQueue<ncu::Event> events;
             ncu::NodeMonitor monitor{node, events};
-            ncu::Api api{node, monitor};
+            ncu::Broadcaster broadcaster;
+            ncu::Api api{node, monitor, broadcaster};
     };
 
     void expectError(const ncu::ApiResponse& response, int status){
@@ -123,4 +125,25 @@ TEST_F(ApiTest, AlarmFilters){
     EXPECT_TRUE(alarms("major").empty());
     expectError(api.getAlarms("fatal", {}), 400);
     expectError(api.getAlarms({}, "yes"), 400);
+}
+
+TEST_F(ApiTest, StatsShowSubscribers){
+    const auto count = [&]{ return json::parse(api.getStats().body).at("subscribers").get<int>(); };
+    EXPECT_EQ(count(), 0);
+    {
+        const auto subscription = broadcaster.subscribe();
+        EXPECT_EQ(count(), 1);
+    }
+    EXPECT_EQ(count(), 0);
+}
+
+TEST_F(ApiTest, CardChangesPublishEvents){
+    const auto inserted = events.pop(); // from SetUp
+    ASSERT_TRUE(std::holds_alternative<ncu::CardInserted>(*inserted));
+    EXPECT_EQ(std::get<ncu::CardInserted>(*inserted).card.slot, 3u);
+    api.insertCard("3", R"({"type":"amplifier"})"); // 409, no event
+    api.removeCard("3");
+    const auto removed = events.pop();
+    ASSERT_TRUE(std::holds_alternative<ncu::CardRemoved>(*removed));
+    EXPECT_EQ(std::get<ncu::CardRemoved>(*removed).slot, 3u);
 }

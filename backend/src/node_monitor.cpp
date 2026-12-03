@@ -8,7 +8,7 @@
 namespace ncu{
     namespace {
         TelemetryTick makeTick(std::span<const CardReading> readings, std::uint64_t number, std::chrono::system_clock::time_point now){
-            TelemetryTick tick{number, now, 0, 0};
+            TelemetryTick tick{number, now, 0, 0, {readings.begin(), readings.end()}};
             for(const CardReading& reading : readings){
                 for(const PortTelemetry& port : reading.telemetry.ports){
                     tick.portsTotal++;
@@ -17,6 +17,31 @@ namespace ncu{
             }
             return tick;
         }
+    }
+
+    std::expected<CardSnapshot, ShelfActionResult> NodeMonitor::insertCard(std::size_t slot, std::unique_ptr<Card> card){
+        const std::scoped_lock lock(mutex_);
+        using Result = std::expected<CardSnapshot, ShelfActionResult>;
+        Result inserted = node_.withShelf([&](Shelf& shelf) -> Result {
+            const ShelfActionResult result = shelf.insert(slot, std::move(card));
+            if(result != ShelfActionResult::Ok) return std::unexpected(result);
+            return makeSnapshot(*shelf.getCardBySlot(slot));
+        });
+        if(!inserted) return inserted;
+        const auto now = std::chrono::system_clock::now();
+        events_.push(CardInserted{*inserted, now});
+        readCards(now);
+        return inserted;
+    }
+
+    std::unique_ptr<Card> NodeMonitor::removeCard(std::size_t slot){
+        const std::scoped_lock lock(mutex_);
+        std::unique_ptr<Card> card = node_.withShelf([&](Shelf& shelf){ return shelf.remove(slot); });
+        if(!card) return nullptr;
+        const auto now = std::chrono::system_clock::now();
+        events_.push(CardRemoved{slot, now});
+        readCards(now);
+        return card;
     }
 
     void NodeMonitor::refresh(){

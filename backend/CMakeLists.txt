@@ -37,6 +37,7 @@ target_compile_options(ncu_warnings INTERFACE -Wall -Wextra -Wpedantic -Werror)
 add_library(ncu_core STATIC
     src/alarm_manager.cpp
     src/api.cpp
+    src/broadcaster.cpp
     src/card_factory.cpp
     src/node_monitor.cpp
     src/protocol.cpp
@@ -72,7 +73,7 @@ if(NCU_BUILD_TESTS)
     FetchContent_MakeAvailable(googletest)
 
     enable_testing()
-    add_executable(ncu_tests tests/api_test.cpp tests/protocol_test.cpp)
+    add_executable(ncu_tests tests/api_test.cpp tests/events_test.cpp tests/protocol_test.cpp)
     target_link_libraries(ncu_tests PRIVATE ncu_core ncu_warnings GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(ncu_tests)
