@@ -12,6 +12,17 @@ namespace ncu{
         std::size_t slotId_;
         double temperature_;
         std::vector<Port> ports_;
+
+        // Only Shelf knows where a card is plugged in, so only it may change the slot.
+        friend class Shelf;
+        // Port names contain the slot number: "1-2-N1" becomes "1-4-N1".
+        void setSlotId(std::size_t newSlotId){
+            slotId_=newSlotId;
+            const std::string prefix = "1-" + std::to_string(newSlotId) + "-";
+            for(auto& port : ports_){
+                port.name = prefix + port.name.substr(port.name.rfind('-')+1);
+            }
+        }
     protected:
         Card(std::size_t slotId, std::vector<Port> ports):slotId_(slotId), temperature_(25.0),ports_(std::move(ports)){}
         Card(const Card&)=default;
@@ -34,8 +45,5 @@ namespace ncu{
         double getTemperature() const {
             return temperature_;
         }
-        void setSlotId(size_t newSlotId){
-            slotId_=newSlotId;
-        }     
     };
 }
