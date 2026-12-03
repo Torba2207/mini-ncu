@@ -3,7 +3,9 @@
 #include <array>
 #include <memory>
 #include <algorithm>
-#include <iostream>
+#include <string>
+#include <string_view>
+#include <utility>
 namespace ncu{
     enum class [[nodiscard]] ShelfActionResult {
         Ok, InvalidSlot, NullCard, SlotOccupied
@@ -56,16 +58,18 @@ namespace ncu{
                 return nullptr;
             }
 
-            void printShelf() const{
+            // Returns text instead of printing, so callers can print after releasing the lock.
+            std::string getInventory() const{
+                std::string inventory;
                 for(std::size_t i=1; i<=kSlots;i++){
-                    if(const ncu::Card* card = getCardBySlot(i)){
-                        std::cout<< card->getDescription()<<"\n";
+                    if(const Card* card = getCardBySlot(i)){
+                        inventory += card->getDescription() + "\n";
                     }
                     else{
-                        std::cout<<"Slot "+std::to_string(i)+" is empty"<<"\n";
+                        inventory += "Slot " + std::to_string(i) + " is empty\n";
                     }
-                    
                 }
+                return inventory;
             }
 
             

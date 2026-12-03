@@ -1,12 +1,26 @@
 cmake_minimum_required(VERSION 3.20)
 project(mini-ncu LANGUAGES CXX)
-add_executable(mini-ncu src/main.cpp)
+find_package(Threads REQUIRED)
+add_executable(mini-ncu
+    src/main.cpp
+    src/alarm_manager.cpp
+    src/simulator.cpp
+)
+target_link_libraries(mini-ncu PRIVATE Threads::Threads)
 target_compile_features(mini-ncu PRIVATE cxx_std_20)
 target_include_directories(mini-ncu PRIVATE include)
 target_compile_options(mini-ncu PRIVATE -Wall -Wextra -Wpedantic -Werror)
 option(NCU_SANITIZE "Enable ASan + UBSan in Debug builds" OFF)
+option(NCU_TSAN "Enable TSan in Debug builds" OFF)
+if(NCU_SANITIZE AND NCU_TSAN)
+    message(FATAL_ERROR "NCU_SANITIZE and NCU_TSAN cannot be combined: ASan and TSan are incompatible")
+endif()
 if(NCU_SANITIZE)
     set(NCU_SANITIZER_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer)
+elseif(NCU_TSAN)
+    set(NCU_SANITIZER_FLAGS -fsanitize=thread -fno-omit-frame-pointer)
+endif()
+if(NCU_SANITIZER_FLAGS)
     target_compile_options(mini-ncu PRIVATE "$<$<CONFIG:Debug>:${NCU_SANITIZER_FLAGS}>")
     target_link_options(mini-ncu PRIVATE "$<$<CONFIG:Debug>:${NCU_SANITIZER_FLAGS}>")
 endif()

@@ -45,5 +45,8 @@ namespace ncu{
         double getTemperature() const {
             return temperature_;
         }
+        void setTemperature(double temperature){
+            temperature_=temperature;
+        }
     };
 }

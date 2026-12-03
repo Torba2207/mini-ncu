@@ -18,6 +18,7 @@ cmake -S backend -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DNCU_SANITIZE=ON
 - `-G Ninja` — generator; without it CMake uses Makefiles.
 - `-DCMAKE_BUILD_TYPE=Debug` — build type: `Debug`, `Release`, `RelWithDebInfo`.
 - `-DNCU_SANITIZE=ON` — enable AddressSanitizer and UBSan (only affects `Debug` builds).
+- `-DNCU_TSAN=ON` — enable ThreadSanitizer (only affects `Debug` builds). It cannot be combined with `NCU_SANITIZE`, so use a separate build directory, see below.
 
 You only need to reconfigure when changing options. Edits to `CMakeLists.txt` are usually picked up automatically on the next build.
 
@@ -33,6 +34,8 @@ cmake --build build
 ./build/mini-ncu
 ```
 
+The simulator prints telemetry ticks and alarms until you press Ctrl+C.
+
 ### Useful commands
 
 ```sh
@@ -42,6 +45,10 @@ cmake --build build --clean-first
 # Separate release build without sanitizers, next to the debug one
 cmake -S backend -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DNCU_SANITIZE=OFF
 cmake --build build-release
+
+# Separate build with ThreadSanitizer
+cmake -S backend -B build-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DNCU_TSAN=ON
+cmake --build build-tsan
 
 # Show current build options
 cmake -L -N build | grep -E 'CMAKE_BUILD_TYPE|NCU_'
