@@ -1,6 +1,7 @@
 #pragma once
 #include <utility>
 #include <cstddef>
+#include <map>
 #include <string>
 #include <string_view>
 #include <span>
@@ -35,6 +36,10 @@ namespace ncu{
     public:
         virtual std::string_view getType() const=0;
         virtual std::string getDescription() const=0;
+        // Numeric parameters that only this type of card has, by name.
+        virtual std::map<std::string, double> getParameters() const{
+            return {};
+        }
         virtual ~Card()=default;
         std::span<const Port> getPorts() const {
             return ports_;
